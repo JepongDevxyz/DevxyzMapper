@@ -154,7 +154,7 @@ class HttpApiTests(unittest.TestCase):
         self.assertEqual(code, 200)
         codes = {c["code"] for c in r["countries"]}
         self.assertTrue({"SG", "JP", "HK", "NO"} <= codes)
-        self.assertTrue(r["demo"])
+        self.assertTrue(r["mock"])
 
     def test_screen_requires_token_when_set(self):
         code, r = self.call("POST", "/screen", {"country": "SG"})
@@ -172,7 +172,7 @@ class HttpApiTests(unittest.TestCase):
         tiers = [c["tier"] for c in job["candidates"]]
         self.assertIn("residential", tiers)
         self.assertIn("datacenter", tiers)
-        self.assertTrue(all(c["demo"] for c in job["candidates"]))
+        self.assertTrue(all(c["mock"] for c in job["candidates"]))
         self.assertTrue(all(c["exit_ip"].startswith("203.0.113.")
                             for c in job["candidates"]))
 
@@ -188,7 +188,7 @@ class HttpApiTests(unittest.TestCase):
         code, ex2 = self.call("GET", "/export?country=SG",
                               token="test-mapper-token")
         self.assertIn("proxy_url", ex2)
-        self.assertTrue(ex2["demo"])
+        self.assertTrue(ex2["mock"])
 
         code, ex3 = self.call("GET", "/export?country=SG", token="wrong")
         self.assertNotIn("proxy_url", ex3)
@@ -212,7 +212,7 @@ class HttpApiTests(unittest.TestCase):
         code, r = self.call("GET", "/balance")
         self.assertEqual(r["balance_bytes"], 32212254720)
         self.assertFalse(r["guest"])
-        self.assertTrue(r["demo"])
+        self.assertTrue(r["mock"])
 
     def test_unscreened_country_honest(self):
         code, w = self.call("GET", "/winner?country=KR")
