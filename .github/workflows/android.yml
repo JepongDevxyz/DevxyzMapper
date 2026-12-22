@@ -1,0 +1,54 @@
+# DevxyzMapper Android CI — LOCAL ONLY, not pushed.
+# GitHub App has no workflows permission: Jepong commits this file
+# herself via GitHub web UI (Add file -> Create new file) when she
+# approves the push. Builds a debug APK artifact on every push/PR
+# and on manual dispatch.
+name: DevxyzMapper Android
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Verify APK identity
+        working-directory: android
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -1)
+          echo "APK: $APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | head -5
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevxyzMapper-v1.2.0-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
