@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tl"><head><meta charset="utf-8">
+<title>DevxyzMapper v1.2.0 — Preview (mockup)</title>
+<style>
+:root{--bg:#0B0F14;--card:#151B24;--card2:#1C2531;--ink:#F2F4F7;--muted:#98A2B3;
+--line:#26303D;--accent:#5B8CFF;--chip:#1D2A44;--resi:#32D583;--carrier:#FDB022;
+--dc:#F97066;--unknown:#98A2B3}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:#05080C;color:var(--ink);padding:28px}
+h1{font-size:22px} .sub{color:var(--muted);margin:6px 0 22px;font-size:14px;max-width:900px;line-height:1.5}
+.phones{display:flex;gap:22px;flex-wrap:wrap}
+.phone{color:var(--ink);width:360px;height:760px;background:var(--bg);border:1px solid var(--line);
+border-radius:36px;padding:22px 18px;display:flex;flex-direction:column;overflow:hidden}
+.phone.light{--bg:#F6F7F9;--card:#FFFFFF;--card2:#EEF2F7;--ink:#101828;--muted:#667085;
+--line:#E4E7EC;--accent:#2563EB;--chip:#EAF0FE;--resi:#067647;--carrier:#B54708;--dc:#B42318}
+.cap{width:360px;text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+.head{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:700}
+.head small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.pin{color:var(--accent);font-size:26px}
+.demo{background:var(--chip);color:var(--carrier);border-radius:14px;padding:10px 12px;
+font-size:12px;font-weight:600;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;
+padding:16px;margin-bottom:12px}
+.card h3{font-size:15px;margin-bottom:8px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.badge{display:inline-block;background:var(--chip);border-radius:999px;
+padding:4px 10px;font-size:11px;font-weight:700}
+.resi{color:var(--resi)} .carrier{color:var(--carrier)} .dc{color:var(--dc)}
+.unk{color:var(--unknown)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn{background:var(--accent);color:#fff;border-radius:14px;text-align:center;
+padding:15px;font-size:15px;font-weight:600;margin-top:10px}
+.ghost{background:var(--card2);border:1px solid var(--line);color:var(--ink);
+border-radius:14px;text-align:center;padding:13px;font-size:14px;margin-top:8px}
+.mono{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+padding:10px 12px;font-size:13px;margin-top:6px;word-break:break-all}
+.bar{height:10px;background:var(--card2);border-radius:99px;margin:14px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:64%;background:var(--accent);border-radius:99px}
+.stage{font-size:13px;padding:5px 0;color:var(--muted)}
+.stage.done{color:var(--resi)} .stage.act{color:var(--accent);font-weight:600}
+.nav{margin-top:auto;display:flex;background:var(--card);border-top:1px solid var(--line);
+margin-left:-18px;margin-right:-18px;margin-bottom:-22px;padding:10px 6px 14px}
+.nav div{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+.nav div.on{color:var(--accent);font-weight:700}
+.nav b{display:block;font-size:19px;margin-bottom:2px}
+.field{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+padding:11px 12px;font-size:13px;color:var(--muted);margin-top:10px}
+.lock{font-size:13px;padding:6px 0;line-height:1.45}
+.lock span{color:var(--resi);font-weight:700}
+.pill{display:inline-block;background:var(--chip);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700}
+.addr{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:10px 14px;font-size:13px;margin:10px 0}
+.addr span{flex:1;color:var(--muted)}
+.web{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
+.web h2{font-size:20px;margin-bottom:8px}
+.toolbar{display:flex;align-items:center;gap:18px;background:var(--card);border-top:1px solid var(--line);margin-left:-18px;margin-right:-18px;padding:12px 16px;font-size:18px}
+.toolbar .sp{flex:1}.tabcount{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:3px 9px;font-size:13px;font-weight:700}
+</style></head><body>
+<h1>DevxyzMapper v1.2.0 — PREVIEW / MOCKUP</h1>
+<p class="sub">Design preview lang ito, hindi screenshot ng mismong app (walang Android
+emulator dito; phone mo ang final gate). v1.2.0: phone-only screening + Chrome-like browser. Dito mismo sa Honor mo tatakbo ang live screening gamit ang separate-account key na naka-encrypt sa phone, at diretso nang makaka-browse ang users — winner route pag live, Demo/Direct na naka-label pag hindi. Walang VPS paste na kailangan. Demo data ang laman ng preview; live screening hindi pa proven hanggang sa Honor run mo. Pasado mo muna bago anumang download link.</p>
+<div class="phones">
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<div class="demo">🛡 DEMO DATA — account connected, screening hindi pa tumatakbo</div>
+<div class="card"><h3>🏆 Current winner — SG</h3>
+<div class="row"><span class="badge resi">Residential</span><span>Singapore • Singtel Fibre</span></div>
+<p class="muted" style="margin-top:8px">Exit 203.0.113.10 • fraud 4 • 38 ms<br>https://dem••••••@sg.proxy.demo.invalid:443</p>
+<div class="ghost">Winner / Export</div></div>
+<h3 style="margin:4px 0 10px">Countries</h3>
+<div class="card row"><div><b>Singapore (SG)</b><p class="muted">142 providers • demo count</p></div><span class="badge resi">Residential</span></div>
+<div class="card row"><div><b>Japan (JP)</b><p class="muted">218 providers • demo count</p></div><span class="badge resi">Residential</span></div>
+<div class="card row"><div><b>Hong Kong (HK)</b><p class="muted">96 providers • demo count</p></div><span class="badge resi">Residential</span></div>
+<div class="card row"><div><b>Norway (NO)</b><p class="muted">57 providers • demo count</p></div><span class="badge unk">Not screened</span></div>
+<div class="nav"><div class="on"><b>▦</b>Map</div><div><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Map — winner card + countries (dark)</p></div>
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<div class="demo">🛡 DEMO DATA — account connected, screening hindi pa tumatakbo</div>
+<div class="ghost" style="margin-top:0">← Back to Map</div>
+<h2 style="margin:14px 0 2px;font-size:20px">Singapore (SG)</h2>
+<p class="muted" style="margin-bottom:12px">142 providers • demo count</p>
+<div class="card"><div class="row"><b>Singapore • Singtel Fibre</b><span class="badge resi">Residential</span></div>
+<p class="muted">Exit 203.0.113.10 • fraud 4 • 38 ms<br>residential ISP, fraud score 4</p></div>
+<div class="card"><div class="row"><b>Singapore • M1</b><span class="badge carrier">Carrier</span></div>
+<p class="muted">Exit 203.0.113.13 • fraud 14 • 47 ms<br>not residential, not hosting</p></div>
+<div class="card"><div class="row"><b>Singapore • Oracle Cloud</b><span class="badge dc">Datacenter</span></div>
+<p class="muted">Exit 203.0.113.12 • fraud 71 • 21 ms<br>hosting/proxy flag on exit IP</p></div>
+<div class="btn">Screen Singapore</div>
+<div class="nav"><div class="on"><b>▦</b>Map</div><div><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Country detail — candidate rows, tier badges</p></div>
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<div class="demo">🛡 DEMO DATA — account connected, screening hindi pa tumatakbo</div>
+<h2 style="font-size:18px">Screening — Singapore</h2>
+<p class="muted" style="margin:4px 0 12px">Demo screening: totoong stages, demo candidates.
+Walang account na ginagalaw.</p>
+<div class="card"><b>Probing exits…</b><div class="bar"><i></i></div>
+<p class="stage done">✓ Enumerating providers</p>
+<p class="stage done">✓ Creating screening proxies</p>
+<p class="stage act">◎ Probing exits</p>
+<p class="stage">◎ Grading purity</p>
+<p class="stage">◎ Binding winner (fail-closed)</p></div>
+<div class="btn">Start screening</div>
+<div class="ghost">Palitan ang country</div>
+<div class="nav"><div><b>▦</b>Map</div><div><b>◉</b>Browse</div><div class="on"><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Screening — real stages + progress</p></div>
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<div class="demo">🛡 DEMO DATA — account connected, screening hindi pa tumatakbo</div>
+<h2 style="font-size:18px;margin-bottom:12px">Winner / Export — SG</h2>
+<div class="card"><div class="row"><span class="badge resi">Residential</span><b>Singapore • Singtel Fibre</b></div>
+<p class="muted" style="margin-top:10px">Exit 203.0.113.10 • fraud 4 • 38 ms</p>
+<p class="muted" style="margin-top:14px">Proxy (masked):</p>
+<div class="mono">https://dem••••••@sg.proxy.demo.invalid:443</div>
+<div class="btn">Copy para sa Hidder My Servers</div>
+<p class="muted" style="margin-top:10px">I-paste sa DevxyzHidder → My Servers → + Add →
+Host field. Label: DevxyzMapper SG Singapore residential.</p></div>
+<div class="ghost">Screen ulit</div>
+<div class="nav"><div><b>▦</b>Map</div><div><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div class="on"><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Winner / Export — masked token</p></div>
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<div class="demo">🛡 DEMO DATA — account connected, screening hindi pa tumatakbo</div>
+<h2 style="font-size:18px;margin-bottom:12px">Settings</h2>
+<div class="card"><h3>Backend (screening service)</h3>
+<p class="muted">URL ng service — Sydney VPS pag live na. Phone mo hindi direktang
+makakaabot sa computer ni Spidey.</p>
+<div class="field">http://13.238.120.52:8791</div>
+<div class="field">Mapper token ••••••••</div>
+<div class="btn">Save backend</div><div class="ghost">Test connection</div></div>
+<div class="card"><div class="row"><div><b>Demo mode</b><p class="muted">Naka-label lagi, walang fake Connected</p></div><b class="resi">ON</b></div>
+<div class="row" style="margin-top:12px"><div><b>Dark theme</b><p class="muted">Light/dark, parehong tokens</p></div><b class="resi">ON</b></div></div>
+<div class="card"><h3>🔒 Safety locks</h3>
+<p class="lock"><span>✓</span> Main account / Hong Kong proxy — hindi gagalawin</p>
+<p class="lock"><span>✓</span> Separate account lang sa live screening</p>
+<p class="lock"><span>✓</span> Sariling ginawang proxies lang ang binubura</p>
+<p class="lock"><span>✓</span> Winner: Residential lang, fail-closed</p>
+<p class="lock"><span>✓</span> Export masked by default</p></div>
+<div class="nav"><div><b>▦</b>Map</div><div><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div class="on"><b>⚙</b>Settings</div></div>
+</div><p class="cap">Settings — backend, toggles, safety locks</p></div>
+
+<div><div class="phone light">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<div class="demo">🛡 DEMO DATA — account connected, screening hindi pa tumatakbo</div>
+<div class="card"><h3>🏆 Current winner — SG</h3>
+<div class="row"><span class="badge resi">Residential</span><span>Singapore • Singtel Fibre</span></div>
+<p class="muted" style="margin-top:8px">Exit 203.0.113.10 • fraud 4 • 38 ms</p>
+<div class="ghost">Winner / Export</div></div>
+<h3 style="margin:4px 0 10px">Countries</h3>
+<div class="card row"><div><b>Singapore (SG)</b><p class="muted">142 providers • demo count</p></div><span class="badge resi">Residential</span></div>
+<div class="card row"><div><b>Japan (JP)</b><p class="muted">218 providers • demo count</p></div><span class="badge resi">Residential</span></div>
+<div class="card row"><div><b>Norway (NO)</b><p class="muted">57 providers • demo count</p></div><span class="badge unk">Not screened</span></div>
+<div class="nav"><div class="on"><b>▦</b>Map</div><div><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Map — light theme</p></div>
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<h3 style="margin:14px 0 10px">Settings</h3>
+<div class="card"><h3>🔒 Separate-account API key</h3>
+<p class="muted" style="color:var(--carrier);margin-top:6px">BAGONG separate URnetwork account lang — HUWAG ang main account mo. Naka-encrypt sa phone (Android Keystore), masked, hindi nilo-log o ine-export.</p>
+<p class="muted" style="margin-top:8px">Status: <b class="resi">saved urn_••••••AB12</b><br>Balance: 30.00 GiB</p>
+<div class="field">urn_••••••••••••••••</div>
+<div class="btn">Save key (encrypted)</div>
+<div class="ghost">Test key + balance</div>
+<div class="ghost">Clear key</div></div>
+<div class="card"><div class="row"><div><b>Demo mode</b><p class="muted">I-off + may key = live phone-only</p></div><b class="dc">OFF</b></div></div>
+<div class="nav"><div><b>▦</b>Map</div><div><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div class="on"><b>⚙</b>Settings</div></div>
+</div><p class="cap">Settings — separate-account key (v1.2.0, mockup)</p></div>
+
+<div><div class="phone">
+<div class="head"><span class="pin">◎</span><div>DevxyzMapper<small>Hanap • grade • bind ng residential lines</small></div></div>
+<h3 style="margin:14px 0 6px">Screening — Singapore</h3>
+<p class="muted">Live screening dito mismo sa phone mo, separate account lang. Sariling ginawang proxies lang ang binubura.</p>
+<div class="card" style="margin-top:12px"><b>Probing exit 3/8 (3 reads)</b>
+<div class="bar"><i style="width:52%"></i></div>
+<p class="stage done">✓ Enumerating providers</p>
+<p class="stage done">✓ Creating screening proxies</p>
+<p class="stage act">◎ Probing exits</p>
+<p class="stage">◎ Grading purity</p>
+<p class="stage">◎ Binding winner (fail-closed)</p></div>
+<div class="card row"><div><b>Singapore • Singtel</b><p class="muted">Exit 203.0.113.10 • 38 ms • stable</p></div><span class="badge resi">Residential</span></div>
+<div class="card row"><div><b>Singapore • Oracle Cloud</b><p class="muted">hosting/proxy flag (ip-api)</p></div><span class="badge dc">Datacenter</span></div>
+<div class="btn">Start live screening — Singapore, 8 candidates</div>
+<div class="ghost">Cancel screening</div>
+<div class="nav"><div><b>▦</b>Map</div><div><b>◉</b>Browse</div><div class="on"><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Live screening phone-only (v1.2.0, mockup data)</p></div>
+
+<div><div class="phone">
+<div class="row"><span class="pill resi">Winner SG • Residential</span><span class="muted" style="flex:1">Example Domain</span></div>
+<div class="addr">🔒<span>example.com</span>☆</div>
+<div class="bar" style="margin:0 0 12px;height:4px"><i style="width:72%"></i></div>
+<div class="web"><h2>Example Domain</h2><p class="muted">Mockup page lang ito. Sa live mode na may winner, dito dadaan ang browse traffic sa residential exit mo — pill ang nagsasabi ng totoong route, walang fake Protected.</p>
+<div class="field">Search o mag-type ng URL sa address bar</div>
+<p class="muted" style="margin-top:12px">Tabs • History • Bookmarks • Incognito<br>Desktop site • Find in page • Downloads<br>Share / Copy URL • Check exit IP (sinukat)</p></div>
+<div class="toolbar"><span>←</span><span>→</span><span>↻</span><span class="sp"></span><span class="tabcount">3</span><span>＋</span><span>⋮</span></div>
+<div class="nav"><div><b>▦</b>Map</div><div class="on"><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Browser — winner route (v1.2.0, mockup data)</p></div>
+
+<div><div class="phone light">
+<div class="row"><span class="pill carrier">Demo • Direct</span><span class="muted" style="flex:1">Search results (demo)</span></div>
+<div class="addr">🔒<span>google.com/search?q=singapore</span>☆</div>
+<div class="bar" style="margin:0 0 12px;height:4px"><i style="width:72%"></i></div>
+<div class="web"><h2>Search results (demo)</h2><p class="muted">Demo mode: Direct ang browsing at naka-label. Winner routing lang pag live mode, may winner, at supported ng WebView ang proxy override — kung hindi, Direct pa rin at sasabihin sa Diagnostics kung bakit.</p>
+<div class="field">Search o mag-type ng URL sa address bar</div>
+<p class="muted" style="margin-top:12px">Tabs • History • Bookmarks • Incognito<br>Desktop site • Find in page • Downloads<br>Share / Copy URL • Check exit IP (sinukat)</p></div>
+<div class="toolbar"><span>←</span><span>→</span><span>↻</span><span class="sp"></span><span class="tabcount">3</span><span>＋</span><span>⋮</span></div>
+<div class="nav"><div><b>▦</b>Map</div><div class="on"><b>◉</b>Browse</div><div><b>◎</b>Screen</div><div><b>🏆</b>Winner</div><div><b>∿</b>Diag</div><div><b>⚙</b>Settings</div></div>
+</div><p class="cap">Browser — demo Direct, light theme (v1.2.0, mockup)</p></div>
+
+</div></body></html>
