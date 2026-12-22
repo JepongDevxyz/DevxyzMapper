@@ -109,7 +109,7 @@ HTTP JSON API:
 
 State persists to mapper-state.json (mode 600) next to this file
 (override with MAPPER_STATE env). Mock exit IPs use the RFC 5737
-documentation range 203.0.113.0/24 so demo data can never be
+documentation range 203.0.113.0/24 so mock data can never be
 mistaken for a real line.
 """
 import argparse
@@ -174,14 +174,14 @@ def mask_proxy(url):
     return f"{scheme}://{shown}••••••@{host}"
 
 # ---------------------------------------------------------------- mock data
-# Realistic shape, honest values: documentation-range IPs, demo tokens.
+# Realistic shape, honest values: documentation-range IPs, mock tokens.
 
 # Shape verified live 2026-12-22 against GET /network/provider-locations
 # (83 locations): location_id, country, country_code, provider_count,
-# stable, strong_privacy. Mock VALUES below are demo; live mode reads
+# stable, strong_privacy. Mock VALUES below are mock; live mode reads
 # the real list. code/name/providers are aliases for the app.
 def _loc(code, name, count, stable=True, strong=False):
-    return {"location_id": f"demo-{code.lower()}", "country": name,
+    return {"location_id": f"mock-{code.lower()}", "country": name,
             "country_code": code, "provider_count": count,
             "stable": stable, "strong_privacy": strong,
             "code": code, "name": name, "providers": count}
@@ -195,7 +195,7 @@ MOCK_COUNTRIES = [
 
 # Verified live 2026-12-22: GET /subscription/balance -> 30 GiB, guest=false.
 MOCK_BALANCE = {"balance_bytes": 32212254720, "balance_gib": 30,
-                "guest": False, "demo": True}
+                "guest": False, "mock": True}
 
 # (city, isp, hosting, proxy, fraud_score, is_residential, ms)
 _MOCK_POOL = {
@@ -516,7 +516,7 @@ class Screener:
         winner_proxy_id = None
         for i, prov in enumerate(providers[:limit], 1):
             provider_id = prov.get("client_id")
-            cand = {"provider": provider_id, "n": i, "demo": False,
+            cand = {"provider": provider_id, "n": i, "mock": False,
                     "measured_at": int(time.time())}
             wait = 13 - (time.time() - last_create)
             if last_create and wait > 0:
@@ -608,7 +608,7 @@ class Screener:
                           "tier": winner["tier"], "city": winner.get("city"),
                           "isp": winner.get("isp"), "exit_ip": winner.get("exit_ip"),
                           "fraud_score": None, "ms": winner.get("ms"),
-                          "bound_at": int(time.time()), "demo": False,
+                          "bound_at": int(time.time()), "mock": False,
                           "proxy_url": winner["proxy_url"]}
         else:
             winner_rec = {"country": country, "provider": None,
@@ -645,10 +645,10 @@ class Screener:
                 "tier": tier, "fraud_score": ippure.get("fraud_score"),
                 "exit_ip": info["exit_ip"], "city": info["city"],
                 "isp": info["isp"], "ms": ms, "reasons": reasons,
-                "measured_at": int(time.time()), "demo": True,
-                # demo token only; real winner URL is bound in live mode
-                "proxy_url": f"https://demo{secrets.token_hex(4)}@"
-                             f"{country.lower()}.proxy.demo.invalid:443",
+                "measured_at": int(time.time()), "mock": True,
+                # mock token only; real winner URL is bound in live mode
+                "proxy_url": f"https://mock{secrets.token_hex(4)}@"
+                             f"{country.lower()}.proxy.mock.invalid:443",
             })
             # remove ONLY our own screening proxy, immediately
             self.api.remove_proxy(pid)
@@ -666,7 +666,7 @@ class Screener:
                           "isp": winner["isp"], "exit_ip": winner["exit_ip"],
                           "fraud_score": winner["fraud_score"],
                           "ms": winner["ms"], "bound_at": int(time.time()),
-                          "demo": True, "proxy_url": winner["proxy_url"]}
+                          "mock": True, "proxy_url": winner["proxy_url"]}
         else:
             winner_rec = {"country": country, "provider": None,
                           "reason": "no residential candidate passed; "
@@ -728,7 +728,7 @@ def make_handler(screener, store, mock):
                             "balance_bytes": b.get("balance_byte_count"),
                             "balance_gib": round(
                                 (b.get("balance_byte_count") or 0) / 1073741824, 2),
-                            "guest": b.get("guest"), "demo": False})
+                            "guest": b.get("guest"), "mock": False})
                     except Exception as e:
                         self._send(502, {"error": f"balance read failed: "
                                          f"{type(e).__name__}: {str(e)[:160]}"})
@@ -742,10 +742,10 @@ def make_handler(screener, store, mock):
                 out = []
                 for c in catalogue:
                     w = store.data["winners"].get(c["code"])
-                    out.append({**c, "demo": mock,
+                    out.append({**c, "mock": mock,
                                 "winner": (w or {}).get("provider"),
                                 "winner_tier": (w or {}).get("tier")})
-                self._send(200, {"countries": out, "demo": mock})
+                self._send(200, {"countries": out, "mock": mock})
             elif u.path.startswith("/jobs/"):
                 job = store.data["jobs"].get(u.path.split("/")[2])
                 if not job:
@@ -779,7 +779,7 @@ def make_handler(screener, store, mock):
                                      "label": f"DevxyzMapper {country} "
                                               f"{w['city']} residential",
                                      "proxy_url": w["proxy_url"],
-                                     "demo": w.get("demo", False),
+                                     "mock": w.get("mock", False),
                                      "paste_into": "DevxyzHidder My Servers "
                                                    "(Host field)"})
                 else:
@@ -787,7 +787,7 @@ def make_handler(screener, store, mock):
                                      "label": f"DevxyzMapper {country} "
                                               f"{w['city']} residential",
                                      "proxy_masked": mask_proxy(w["proxy_url"]),
-                                     "demo": w.get("demo", False),
+                                     "mock": w.get("mock", False),
                                      "note": "full URL needs X-Mapper-Token"})
             elif u.path == "/diagnostics":
                 jobs = sorted(store.data["jobs"].values(),
@@ -805,7 +805,7 @@ def make_handler(screener, store, mock):
                               "only own proxies removed",
                               "fail-closed winner",
                               "export masked by default"],
-                    "note": "demo data only; no URnetwork account connected"
+                    "note": "mock data only; no URnetwork account connected"
                             if mock else "live mode"})
             else:
                 self._send(404, {"error": "unknown endpoint"})

@@ -64,6 +64,6 @@ Huwag i-share ang full URL kahit kanino; token ang laman niyan.
 - **"hindi sumagot ang service"** — `sudo systemctl status devxyzmapper`
   at `sudo journalctl -u devxyzmapper -n 50`, i-screenshot kay Spidey.
 - **App hindi maka-connect** — check na bukas ang Lightsail TCP 8791 at
-  tama ang backend URL + MAPPER_TOKEN sa app Settings, Demo mode OFF.
+  tama ang backend URL + MAPPER_TOKEN sa app Settings, mock mode OFF.
 - **Screening job failed** — exact error ang ipi-print ng script;
   i-screenshot at ipadala kay Spidey. Walang winner na ginawa pag failed.
