@@ -1,8 +1,5 @@
-# DevxyzMapper Android CI — LOCAL ONLY, not pushed.
-# GitHub App has no workflows permission: Jepong commits this file
-# herself via GitHub web UI (Add file -> Create new file) when she
-# approves the push. Builds a debug APK artifact on every push/PR
-# and on manual dispatch.
+# DevxyzMapper Android CI. Builds a debug APK artifact on every
+# push/PR touching android/** and on manual dispatch.
 name: DevxyzMapper Android
 
 on:
@@ -49,6 +46,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DevxyzMapper-v1.2.0-debug
+          name: DevxyzMapper-v1.4.0-debug
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
