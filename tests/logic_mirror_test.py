@@ -73,7 +73,7 @@ check("may remove own", may_remove("id1", {"id1", "id2"}))
 check("may not remove foreign", not may_remove("foreign", {"id1"}))
 check("may not remove empty", not may_remove("", {"id1"}))
 
-# v1.2.0 browser pure logic mirror
+# browser pure logic mirror
 import re
 from urllib.parse import quote_plus, urlparse
 
@@ -90,9 +90,7 @@ def normalize_address(inp):
         return ("http://" if local else "https://") + s
     return "https://www.google.com/search?q=" + quote_plus(s)
 
-def route_label(demo, country, tier, applied, mode):
-    if demo:
-        return "Demo \u2022 Direct"
+def route_label(country, tier, applied, mode):
     if mode == "direct":
         return "Direct"
     if country and applied:
@@ -126,21 +124,19 @@ check("address ip http",
       normalize_address("13.238.120.52:8791")
       == "http://13.238.120.52:8791")
 check("address empty blank", normalize_address("  ") == "about:blank")
-check("route demo direct",
-      route_label(True, "SG", "residential", True, "winner")
-      == "Demo \u2022 Direct")
 check("route winner applied",
-      route_label(False, "SG", "residential", True, "winner")
+      route_label("SG", "residential", True, "winner")
       == "Winner SG \u2022 residential")
+check("route winner tier unknown honest",
+      route_label("SG", None, True, "winner") == "Winner SG \u2022 unknown")
 check("route winner not applied honest",
       "hindi naka-apply" in route_label(
-          False, "SG", "residential", False, "winner"))
+          "SG", "residential", False, "winner"))
 check("route direct chosen",
-      route_label(False, "SG", "residential", True, "direct")
-      == "Direct")
+      route_label("SG", "residential", True, "direct") == "Direct")
 check("route no winner direct",
-      route_label(False, None, None, False, "winner")
-      .startswith("Direct"))
+      route_label(None, None, False, "winner")
+      == "Direct \u2022 walang winner")
 check("history normal recorded",
       may_record(False, "https://example.com"))
 check("history incognito never",

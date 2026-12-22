@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """DevxyzMapper static checks: identity, secrets, honesty labels.
-Local Gradle is broken in this VM; APK build runs in GitHub Actions
-(workflow prepared locally, not pushed)."""
+Local Gradle is broken in this VM; APK build runs in GitHub Actions.
+v1.4.0: winner config on screen, copy-paste, use agad — these checks assert zero demo remnants."""
 import os
 import re
 import sys
@@ -37,8 +37,8 @@ workflow = read(".github/workflows/android.yml")
 
 check("package id", 'applicationId "com.jepongdevxyz.devxyzmapper"' in gradle)
 check("namespace", 'namespace "com.jepongdevxyz.devxyzmapper"' in gradle)
-check("versionName 1.2.0", 'versionName "1.2.0"' in gradle)
-check("versionCode 3", "versionCode 3" in gradle)
+check("versionName 1.4.0", 'versionName "1.4.0"' in gradle)
+check("versionCode 5", "versionCode 5" in gradle)
 check("manifest label", 'android:label="DevxyzMapper"' in manifest)
 check("manifest launcher", "android.intent.category.LAUNCHER" in manifest)
 check("manifest no backup", 'android:allowBackup="false"' in manifest)
@@ -58,8 +58,21 @@ check("service separate-account gate",
       "--separate-account-confirmed" in service)
 check("service foreign-proxy guard", "FOREIGN-EXISTING-PROXY" in service)
 check("service fail-closed", "fail-closed" in service)
-check("demo labelled in app", "DEMO DATA" in main)
-check("demo ips documentation range", "203.0.113." in data)
+# v1.3.0 real-only: no demo mode, data, labels or fixtures in the app
+_android = main + data + logic + browser + theme + secure + screening
+check("no demo anywhere in android sources",
+      "demo" not in _android.lower())
+check("no documentation-range fake ips in app", "203.0.113." not in _android)
+check("no fake winner host in app", ".invalid" not in _android)
+check("no demo toggle pref", '"demo"' not in main)
+check("key prompt honest state", "Wala pang separate-account key" in main
+      and "keyPrompt" in main)
+check("no-key map empty state", "Wala pang countries na nasukat" in main)
+check("no winner empty state", "Walang winner pa" in main)
+check("auto refresh real countries with key",
+      "autoRefreshTried" in main and "refreshCountries()" in main)
+check("test key stores real countries",
+      'putString("live_countries", locs.toString())' in main)
 _honest = (main + browser)
 _honest = "\n".join(
     ln for ln in _honest.splitlines()
@@ -72,6 +85,7 @@ check("no alert/confirm dialogs",
       "AlertDialog" not in main + browser and "alert(" not in main + browser)
 check("theme tokens light+dark", "val light" in theme and "val dark" in theme)
 check("workflow builds apk", "assembleDebug" in workflow)
+check("workflow artifact v1.4.0", "DevxyzMapper-v1.4.0-debug" in workflow)
 check("workflow manual dispatch", "workflow_dispatch" in workflow)
 check("icons present", all(os.path.exists(os.path.join(
     ROOT, "android/app/src/main/res/drawable", f"ic_{n}.xml"))
@@ -99,7 +113,6 @@ check("create spacing 13s", "13000" in screening)
 check("candidate cap 8", "coerceIn(1, 8)" in screening)
 check("connect probe", "CONNECT api.ipify.org:443" in screening)
 check("ip-api grading fields", "hosting,proxy,mobile" in screening)
-check("demo default on", 'getBoolean("demo", true)' in main)
 check("live needs key + start", "Start live screening" in main
       and "URN_KEY" in main)
 check("winner url encrypted", "WINNER_URL" in main
@@ -107,9 +120,9 @@ check("winner url encrypted", "WINNER_URL" in main
 check("cancel screening", "Cancel screening" in main
       and "fun cancel()" in screening)
 check("balance display", "formatBalance" in main)
-check("version string 1.2.0", "v1.2.0" in main)
+check("version string 1.4.0", "v1.4.0" in main)
 
-# v1.2.0 browser
+# browser
 check("browser tab in nav", '"browser"' in main and "ic_compass" in main)
 check("webview present", "WebView" in browser and "WebViewClient" in browser)
 check("address search normalize", "normalizeAddress" in logic
@@ -140,17 +153,30 @@ check("proxy override webkit", "ProxyController" in browser
 check("proxy unsupported honest diag", "hindi supported" in browser
       and "Direct browsing, naka-label" in browser)
 check("pill honest route label", "routeLabel" in logic
-      and "Demo • Direct" in logic and "Winner $" in logic)
+      and "Direct • walang winner" in logic and "Winner $" in logic)
 check("exit ip check measured", "checkExitIp" in browser
       and "api.ipify.org" in browser and "ProxyProbe.exitIp" in browser)
 check("winner auth handler", "onReceivedHttpAuthRequest" in browser
       and "handler.proceed" in browser)
-check("demo browser direct", "demo mode: browser Direct" in browser)
+check("browser direct labelled", "walang live winner: browser Direct" in browser)
 check("per-user own key note", "sariling separate account key" in main)
 check("no shared key in browser", "URN_KEY" not in browser)
 check("browser no key logging", "Log." not in browser)
 check("browse via winner button", "Browse" in main
       and 'tab = "browser"' in main)
+# v1.4.0: no export; winner config on screen, copy, use agad
+check("no export UI or strings in android sources",
+      "export" not in _android.lower())
+check("no hidder my-servers export wording",
+      "My Servers" not in _android and "Hidder" not in _android)
+check("winner config shown on screen", "Winner config" in main
+      and "buildString" in main and "WINNER_URL" in main)
+check("config selectable long-press copy", "setTextIsSelectable(true)" in main)
+check("copy config button + toast", "Copy config" in main
+      and "Config copied" in main)
+check("use agad browse button", "Use agad mag-browse" in main
+      and 'putString("browser_route", "winner")' in main)
+check("use agad disabled without winner", "isEnabled = false" in main)
 
 # Kotlin brace balance sanity (cheap syntax smoke check)
 for name, src in [("MainActivity", main), ("Data", data), ("Theme", theme),
