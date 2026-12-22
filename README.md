@@ -1,11 +1,58 @@
-# DevxyzMapper v1.2.0
+# DevxyzMapper v1.4.0
 
 Separate app (not inside DevxyzHidder) for free-home-line style
 residential line mapping: **hanap → grade → bind**. Mapper finds and
-grades the line; Hidder/Multi Login use it via My Servers export.
+grades the line; the winner config shows directly on the Winner
+screen for copy-paste, and one tap uses it to browse immediately.
 
-Built 2026-12-22. Local only: no push, no download link.
-Jepong's pasado on the preview comes first.
+Built 2026-12-22. v1.2.0 pushed to JepongDevxyz/DevxyzMapper
+(commit 882ef06, CI green). v1.3.0 (demo removed) and v1.4.0 are local until Jepong's pasado
+on the preview + her push word.
+
+## v1.4.0 — winner config diretso, copy-paste, use agad
+
+Jepong's order 2026-12-22: "Wag na export lalabas lang config niya
+tapos copy paste na lang tapos pwede use it agad agad to browse."
+
+- **Export removed entirely** from the app: no export buttons, no
+  export text generation, no Hidder/My Servers export wording
+  (static checks assert zero "export" in the Android sources).
+- **Winner config on screen**: the full winner config (label,
+  proxy URL, exit/tier) is visible directly on the Winner screen
+  in a selectable monospace field — long-press/select-all copy
+  works, plus a **Copy config** button with toast. On-device
+  only, never logged.
+- **Use agad mag-browse**: one tap sets the winner route and
+  opens the Browse tab immediately via the winner proxy; the
+  pill stays honest (Winner only after the platform confirms
+  the override, else the exact Direct reason). Disabled with an
+  honest empty state when there is no winner yet.
+
+## v1.3.0 — totoong data lang, walang demo
+
+Jepong's order 2026-12-22: "Lagyan mo na ng totoo wag na demo."
+
+- **Demo mode removed entirely**: no toggle, no demo
+  countries/candidates/winner, no DEMO labels or pills, no fake
+  IPs/hosts anywhere in the Android sources (static checks assert
+  `demo` appears zero times in the app code).
+- **No key saved** -> Map/Screen/Winner show an honest
+  "Wala pang separate-account key" prompt card to Settings;
+  countries list is an honest empty state, nothing invented.
+- **Key saved** -> real balance + real provider countries from the
+  user's own separate URnetwork account (auto-refresh once on Map,
+  manual Refresh anytime; Test key also stores the real list).
+- **No winner yet** -> honest empty state; winner appears only
+  after a real screening binds a Residential + stable exit.
+- **Browser**: Direct labelled `Direct` / `Direct - walang winner`;
+  `Winner SG - Residential` only after a real winner exists and
+  the platform confirms the proxy override. Never "Protected".
+- Screening is live-only behind the explicit Start tap
+  (country + candidate count on the button). All v1.2.0 browser
+  features and v1.1.0 phone-only screening are unchanged.
+- The optional Sydney `service/` keeps a mock mode purely as a
+  backend test harness (renamed demo->mock); it is not in the app
+  and never feeds the app data.
 
 ## v1.2.0 — Chrome-like browser, diretso browse ang users
 
@@ -27,8 +74,7 @@ Chrome para diretso na mag browse ang users."
   `androidx.webkit:webkit:1.11.0`); proxy auth token answered only
   to the winner proxy host. Route toggle Winner/Direct in the
   browser menu. Winner screen has a "Browse via winner" button.
-- **Honest pill:** always the real route — `Demo • Direct`,
-  `Direct`, `Direct • walang winner`,
+- **Honest pill:** always the real route — `Direct`, `Direct • walang winner`,
   `Direct • winner hindi naka-apply`, or
   `Winner SG • Residential`. Never "Protected". The winner label
   appears only after the platform confirms the proxy override.
@@ -40,8 +86,7 @@ Chrome para diretso na mag browse ang users."
 - **Per-user:** every user enters their OWN separate URnetwork
   account key in Settings (existing encrypted store); the winner
   is per-device. No shared key, no built-in proxy credentials.
-- Demo mode: browser works Direct with the demo label; winner
-  routing only in live mode with a stored winner.
+- (v1.2.0 had a labelled demo mode; removed in v1.3.0 — see above.)
 - Limits: WebView proxy override support varies by device/WebView
   version; live winner routing is **unproven** until Jepong's Honor
   test with a real winner. Incognito session-cookie clearing is
@@ -68,9 +113,9 @@ paste needed.
   13s create spacing, max 8 candidates, progress stages + cancel,
   exact Diagnostics reasons, balance before/after.
 - Winner proxy URL stored encrypted on-device, masked until the
-  Copy tap for Hidder My Servers.
-- Demo mode still default ON and labelled; live screening only with
-  key saved + Demo off + explicit Start tap showing country/count.
+  Config on screen; copy-paste or Use agad.
+- (v1.1.0 demo default removed in v1.3.0; live screening needs
+  key saved + explicit Start tap showing country/count.)
 - Sydney service (`service/`, `deploy/`) is now an **optional**
   backend, not required.
 - Honest limit: live in-app screening is **unproven** until Jepong's
@@ -101,7 +146,7 @@ Honor phone                     Screening service (Python stdlib)
 │ DevxyzMapper app │ ─────────► │ mapper_service.py             │
 │ Map / Country    │   JSON     │ queue → create → probe →      │
 │ Screening stages │            │ grade → bind (fail-closed)    │
-│ Winner / Export  │            │ state: mapper-state.json 600  │
+│ Winner config    │            │ state: mapper-state.json 600  │
 │ Settings / Diag  │            └──────────────┬────────────────┘
 └──────────────────┘                           │ URnetwork API
         │ copy proxy                           ▼ (separate account)
@@ -118,14 +163,13 @@ DevxyzHidder My Servers
   Winner is fail-closed: Residential only, speed ranks inside the tier.
   Job cooldown + candidate cap protect the 30 GiB/day allowance.
 - `android/` — native Kotlin, `com.jepongdevxyz.devxyzmapper`,
-  v1.2.0/code 3, one dependency (androidx.webkit for
+  v1.3.0/code 4, one dependency (androidx.webkit for
   WebView proxy override), theme tokens
-  (light+dark), Lucide-style stroke icons, demo mode labelled on
-  every screen. Demo IPs are RFC 5737 documentation range; demo data
-  never claims Connected/Available.
-- `.github/workflows/android.yml` — CI APK build, prepared locally.
-  Not pushed: workflow files need Jepong's GitHub web UI commit
-  (GitHub App has no workflows permission), and only on her push word.
+  (light+dark), Lucide-style stroke icons, real data only —
+  unmeasured states are honest prompts/empty states, never
+  invented data or Connected/Available claims.
+- `.github/workflows/android.yml` — CI APK build (live in the
+  repo since v1.2.0), artifact `DevxyzMapper-v1.3.0-debug`.
 - `preview/preview.html` + `preview.png` — phone-width design
   preview/mockup (not a real app screenshot; no emulator in this VM).
 
@@ -165,10 +209,11 @@ DevxyzHidder My Servers
   winner, faster-lower-tier never wins, foreign-proxy safety,
   queue lifecycle, export masking + token reveal, cooldown guard,
   state persistence mode 600 with no token, live-shape countries/balance.
-- `tests/static_checks.py` — 75 checks: package/version/manifest,
+- `tests/static_checks.py` — 82 checks: package/version/manifest,
   no secret literals, Keystore AES-GCM, masked key, separate-account
   warning, only-own removal, no list-and-delete, fail-closed,
-  13s spacing, cap 8, CONNECT probe, demo labelling, brace balance.
+  13s spacing, cap 8, CONNECT probe, zero demo remnants in android
+  sources, honest key/empty states, brace balance.
 - `tests/logic_mirror_test.py` — 37 checks mirroring `Logic.kt`
   pure rules (grading, fail-closed winner, masking, key shape,
   may-remove, address normalize, honest route label, incognito
@@ -181,11 +226,11 @@ DevxyzHidder My Servers
 2. On pasado: her push word → repo + workflow web commit → CI APK →
    screenshot → link with expiry → her Honor phone test.
 3. First live screening on her Honor: enter separate-account key in
-   Settings (new key — the chat-pasted one must be revoked), Demo
-   off, Start live screening Singapore 8 → winner exported to
+   Settings (new key — the chat-pasted one must be revoked),
+   Start live screening Singapore 8 → winner exported to
    Hidder My Servers → whoer/phone proof.
 4. Sydney backend optional only; no paste required for phone-only.
-5. Browser proof on her Honor: Demo browse Direct labelled; live
+5. Browser proof on her Honor: Direct browse labelled; live
    winner browse with pill `Winner SG • Residential` + exit IP
    check matching the winner exit; incognito/history/bookmarks/
    tabs/downloads checked on-device.
