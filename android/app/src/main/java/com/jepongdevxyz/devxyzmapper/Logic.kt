@@ -83,7 +83,7 @@ object MapperLogic {
     fun mayRemove(clientId: String, createdIds: Set<String>): Boolean =
         clientId.isNotEmpty() && createdIds.contains(clientId)
 
-    // ------------------------------------------------ browser (v1.2.0)
+    // ------------------------------------------------ browser
 
     /** Address bar: URL if it looks like one, else a search query. */
     fun normalizeAddress(input: String): String {
@@ -105,12 +105,11 @@ object MapperLogic {
 
     /**
      * Honest browser route label. Never "Protected": the pill names
-     * the measured route only — Demo, Direct, or the applied winner.
+     * the measured route only — Direct, or the applied winner.
      */
-    fun routeLabel(demo: Boolean, winnerCountry: String?,
+    fun routeLabel(winnerCountry: String?,
                    winnerTier: String?, proxyApplied: Boolean,
                    routeMode: String): String = when {
-        demo -> "Demo • Direct"
         routeMode == "direct" -> "Direct"
         winnerCountry != null && proxyApplied ->
             "Winner $winnerCountry • ${winnerTier ?: "unknown"}"

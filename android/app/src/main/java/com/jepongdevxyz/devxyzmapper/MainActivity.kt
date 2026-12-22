@@ -27,12 +27,13 @@ import android.widget.Toast
 import kotlin.concurrent.thread
 
 /**
- * DevxyzMapper v1.2.0 — residential line mapper, phone-only screening,
+ * DevxyzMapper v1.4.0 — residential line mapper, phone-only screening,
  * Chrome-like browser with honest winner-proxy routing.
- * Separate app from DevxyzHidder: Mapper finds/grades/binds the line,
- * Hidder uses it. Demo mode is ON until a backend is reachable and
- * Jepong turns it off; demo data is labelled on every screen and
- * never claims Connected/Available.
+ * Mapper finds/grades/binds the line; the winner config shows on
+ * the Winner screen for copy-paste, one tap browses via it. Real data only: every country, balance, candidate
+ * and winner shown was measured on this phone with the user's own
+ * separate URnetwork account. No key yet = honest prompt state,
+ * never invented data, never a fake Connected/Available claim.
  */
 class MainActivity : Activity() {
 
@@ -46,7 +47,7 @@ class MainActivity : Activity() {
     private var engine: ScreeningEngine? = null
     private val secure by lazy { SecureStore(this) }
     private val browser by lazy {
-        BrowserController(this, prefs, secure, { t }, { demo },
+        BrowserController(this, prefs, secure, { t },
             { liveWinner() }, { toast(it) }, { copy(it) },
             { line ->
                 val prev = prefs.getString("browser_diag", "") ?: ""
@@ -56,7 +57,8 @@ class MainActivity : Activity() {
     }
 
     private val dark: Boolean get() = prefs.getBoolean("dark", true)
-    private val demo: Boolean get() = prefs.getBoolean("demo", true)
+    private val hasKey: Boolean get() = secure.has(SecureStore.URN_KEY)
+    private var autoRefreshTried = false
     private val t: Tokens get() = if (dark) Theme.dark else Theme.light
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -143,18 +145,22 @@ class MainActivity : Activity() {
         toast.show()
     }
 
-    private fun demoBanner(parent: LinearLayout) {
-        if (!demo) return
-        val b = row(icon(R.drawable.ic_shield, 18, t.carrier),
-            text("  DEMO DATA — walang totoong account na nakakabit pa",
-                12.5f, t.carrier, true))
-        b.background = bg(t.chip, 14)
-        b.setPadding(dp(12), dp(10), dp(12), dp(10))
-        b.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
-            .apply { bottomMargin = dp(12) }
+    /** Honest no-key state: prompt to Settings, nothing invented. */
+    private fun keyPrompt(parent: LinearLayout) {
+        if (hasKey) return
+        val b = card()
+        b.addView(row(icon(R.drawable.ic_lock, 20, t.carrier),
+            text("  Wala pang separate-account key", 15f, t.ink, true)))
+        b.addView(text("Totoong data lang ang ipapakita ng app. Ilagay " +
+            "ang API key ng BAGONG separate URnetwork account sa " +
+            "Settings — HUWAG ang main account. Naka-encrypt ito sa " +
+            "phone mo, masked, hindi nilo-log.", 13f, t.muted)
+            .apply { setPadding(0, dp(8), 0, 0) })
+        b.addView(primaryButton("Pumunta sa Settings") {
+            tab = "settings"; render()
+        })
         parent.addView(b)
     }
-
 
     // ------------------------------------------------------------ live state
 
@@ -182,7 +188,7 @@ class MainActivity : Activity() {
                 val o = arr.getJSONObject(it)
                 Country(o.optString("country_code").uppercase(),
                     o.optString("country"), o.optInt("provider_count"),
-                    null, o.optString("location_id"),
+                    o.optString("location_id"),
                     o.optBoolean("stable"), o.optBoolean("strong_privacy"))
             }.filter { it.code.isNotEmpty() }
                 .sortedByDescending { it.providers }
@@ -215,7 +221,6 @@ class MainActivity : Activity() {
         page.addView(head)
         page.addView(text("Hanap • grade • bind ng residential lines",
             13f, t.muted).apply { setPadding(dp(36), dp(2), 0, dp(14)) })
-        demoBanner(page)
 
         when (tab) {
             "map" -> screenMap(page)
@@ -265,64 +270,58 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Map
 
     private fun screenMap(page: LinearLayout) {
-        val win = card()
-        if (demo) {
-            val w = DemoData.winner(selectedCountry)
-            win.addView(row(icon(R.drawable.ic_trophy, 20, t.accent),
-                text("  Current winner — ${w.country} (demo)", 15f, t.ink, true)))
-            if (w.provider != null) {
-                win.addView(spacer(8))
-                win.addView(row(badge(Theme.tierLabel(w.tier ?: "unknown"),
-                    Theme.tierColor(t, w.tier ?: "unknown")),
-                    text("  ${w.city} • ${w.isp}", 14f, t.ink)))
-                win.addView(text("Exit ${w.exitIp} • fraud ${w.fraudScore} • ${w.ms} ms",
-                    13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
-                win.addView(text(w.proxyMasked ?: "", 13f, t.muted)
-                    .apply { setPadding(0, dp(4), 0, 0) })
-            }
-        } else {
-            val w = liveWinner()
-            win.addView(row(icon(R.drawable.ic_trophy, 20, t.accent),
-                text("  Current winner" +
-                    if (w != null) " — ${w.optString("country")}" else "",
-                    15f, t.ink, true)))
-            if (w != null) {
-                win.addView(spacer(8))
-                win.addView(row(badge(Theme.tierLabel(w.optString("tier")),
-                    Theme.tierColor(t, w.optString("tier"))),
-                    text("  ${w.optString("city")} • ${w.optString("isp")}",
-                        14f, t.ink)))
-                win.addView(text("Exit ${w.optString("exit_ip")} • " +
-                    "${w.optInt("ms")} ms • stable",
-                    13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
-                win.addView(text(w.optString("proxy_masked"), 13f, t.muted)
-                    .apply { setPadding(0, dp(4), 0, 0) })
-            } else {
-                win.addView(text("Wala pang live winner. Mag-screen muna " +
-                    "sa Screen tab — fail-closed, walang fake winner.",
-                    13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
-            }
-            val bal = prefs.getLong("balance_bytes", -1)
-            if (bal >= 0) win.addView(text("Balance: " +
-                MapperLogic.formatBalance(bal) + " (separate account)",
-                12.5f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
+        keyPrompt(page)
+        // Key saved but nothing fetched yet: pull real countries +
+        // balance once, automatically. Failure stays visible below.
+        if (hasKey && liveCountries().isEmpty() && !autoRefreshTried) {
+            autoRefreshTried = true
+            refreshCountries()
         }
-        win.addView(ghostButton("Winner / Export") { tab = "winner"; render() })
+        val win = card()
+        val w = liveWinner()
+        win.addView(row(icon(R.drawable.ic_trophy, 20, t.accent),
+            text("  Current winner" +
+                if (w != null) " — ${w.optString("country")}" else "",
+                15f, t.ink, true)))
+        if (w != null) {
+            win.addView(spacer(8))
+            win.addView(row(badge(Theme.tierLabel(w.optString("tier")),
+                Theme.tierColor(t, w.optString("tier"))),
+                text("  ${w.optString("city")} • ${w.optString("isp")}",
+                    14f, t.ink)))
+            win.addView(text("Exit ${w.optString("exit_ip")} • " +
+                "${w.optInt("ms")} ms • stable",
+                13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
+            win.addView(text(w.optString("proxy_masked"), 13f, t.muted)
+                .apply { setPadding(0, dp(4), 0, 0) })
+        } else {
+            win.addView(text("Wala pang winner. Mag-screen muna " +
+                "sa Screen tab — fail-closed, walang fake winner.",
+                13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
+        }
+        val bal = prefs.getLong("balance_bytes", -1)
+        if (bal >= 0) win.addView(text("Balance: " +
+            MapperLogic.formatBalance(bal) + " (separate account)",
+            12.5f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
+        win.addView(ghostButton("Winner config") { tab = "winner"; render() })
         page.addView(win)
 
         page.addView(text("Countries", 16f, t.ink, true)
             .apply { setPadding(0, dp(4), 0, dp(10)) })
-        val countries = if (demo) DemoData.countries
-            else liveCountries().ifEmpty { DemoData.countries }
-        if (!demo) {
-            page.addView(ghostButton("Refresh countries (live)") {
-                refreshCountries()
-            })
-            if (liveCountries().isEmpty()) {
-                page.addView(text("Demo counts pa ang nasa baba hanggang " +
-                    "ma-refresh mula sa account mo.", 12.5f, t.carrier)
-                    .apply { setPadding(0, dp(6), 0, dp(10)) })
-            }
+        val countries = liveCountries()
+        page.addView(ghostButton("Refresh countries (live)") {
+            refreshCountries()
+        })
+        if (countries.isEmpty()) {
+            val empty = card()
+            empty.addView(text("Wala pang countries na nasukat.", 14f, t.ink, true))
+            empty.addView(text(
+                if (hasKey) "Pindutin ang Refresh countries para kunin " +
+                    "ang totoong listahan mula sa account mo."
+                else "Ilagay muna ang separate-account key sa Settings, " +
+                    "tapos dito lalabas ang totoong listahan.",
+                13f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
+            page.addView(empty)
         }
         for (c in countries) {
             val card = card()
@@ -331,22 +330,15 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             }
             left.addView(text("${c.name}  (${c.code})", 15f, t.ink, true))
-            left.addView(text("${c.providers} providers" +
-                if (demo || liveCountries().isEmpty()) " • demo count" else "",
+            left.addView(text("${c.providers} providers • live",
                 12.5f, t.muted))
             val right = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.END
             }
-            val screened = liveCandidates(c.code).isNotEmpty()
-            when {
-                demo && c.winnerTier != null ->
-                    right.addView(badge(Theme.tierLabel(c.winnerTier),
-                        Theme.tierColor(t, c.winnerTier)))
-                !demo && screened ->
-                    right.addView(badge("Screened", t.accent))
-                else -> right.addView(badge("Not screened", t.unknown))
-            }
+            if (liveCandidates(c.code).isNotEmpty())
+                right.addView(badge("Screened", t.accent))
+            else right.addView(badge("Not screened", t.unknown))
             card.addView(row(left, right, icon(R.drawable.ic_chevron, 20, t.muted)))
             card.setOnClickListener {
                 selectedCountry = c.code; tab = "country"; render()
@@ -380,79 +372,62 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Country
 
     private fun screenCountry(page: LinearLayout) {
-        val all = if (demo) DemoData.countries
-            else liveCountries().ifEmpty { DemoData.countries }
-        val c = all.firstOrNull { it.code == selectedCountry }
-            ?: DemoData.countries.first()
         page.addView(ghostButton("← Back to Map") { tab = "map"; render() })
         page.addView(spacer(10))
+        keyPrompt(page)
+        val c = liveCountries().firstOrNull { it.code == selectedCountry }
+        if (c == null) {
+            val empty = card()
+            empty.addView(text("Hindi pa nasukat ang $selectedCountry.",
+                14f, t.ink, true))
+            empty.addView(text("Walang huhulaang providers o grade. " +
+                "I-refresh ang countries sa Map gamit ang separate-" +
+                "account key mo, tapos piliin ulit ang country.",
+                13f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
+            empty.addView(ghostButton("Refresh countries (live)") {
+                refreshCountries()
+            })
+            page.addView(empty)
+            return
+        }
         page.addView(text("${c.name} (${c.code})", 20f, t.ink, true))
-        page.addView(text("${c.providers} providers" +
-            if (demo || liveCountries().isEmpty()) " • demo count" else " • live",
+        page.addView(text("${c.providers} providers • live",
             13f, t.muted).apply { setPadding(0, dp(2), 0, dp(12)) })
 
-        if (demo) {
-            val cands = DemoData.candidates[c.code].orEmpty()
-            if (cands.isEmpty()) {
-                val empty = card()
-                empty.addView(text("Hindi pa na-screen ang ${c.name}.",
-                    14f, t.ink, true))
-                empty.addView(text("Walang grade na huhulaan — Unknown " +
-                    "hanggang masukat talaga.", 13f, t.muted)
-                    .apply { setPadding(0, dp(6), 0, 0) })
-                page.addView(empty)
+        val cands = liveCandidates(c.code)
+        if (cands.isEmpty()) {
+            val empty = card()
+            empty.addView(text("Hindi pa na-screen ang ${c.name} " +
+                "sa phone na ito.", 14f, t.ink, true))
+            empty.addView(text("Unknown ang grade hanggang masukat " +
+                "talaga sa live screening.", 13f, t.muted)
+                .apply { setPadding(0, dp(6), 0, 0) })
+            page.addView(empty)
+        }
+        for (cand in cands) {
+            val card = card()
+            val left = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
             }
-            for (cand in cands) {
-                val card = card()
-                val left = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-                }
-                left.addView(text("${cand.city} • ${cand.isp}", 14.5f, t.ink, true))
-                left.addView(text("Exit ${cand.exitIp} • fraud " +
-                    "${cand.fraudScore} • ${cand.ms} ms", 12.5f, t.muted))
-                left.addView(text(cand.reasons.joinToString("; "),
-                    12f, t.muted).apply { setPadding(0, dp(4), 0, 0) })
-                card.addView(row(left, badge(Theme.tierLabel(cand.tier),
-                    Theme.tierColor(t, cand.tier))))
-                page.addView(card)
-            }
-        } else {
-            val cands = liveCandidates(c.code)
-            if (cands.isEmpty()) {
-                val empty = card()
-                empty.addView(text("Hindi pa na-screen ang ${c.name} " +
-                    "sa phone na ito.", 14f, t.ink, true))
-                empty.addView(text("Unknown ang grade hanggang masukat " +
-                    "talaga sa live screening.", 13f, t.muted)
-                    .apply { setPadding(0, dp(6), 0, 0) })
-                page.addView(empty)
-            }
-            for (cand in cands) {
-                val card = card()
-                val left = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-                }
-                val title = listOf(cand.optString("city"),
-                    cand.optString("isp")).filter { it.isNotEmpty() }
-                    .joinToString(" • ").ifEmpty { "Exit hindi nasukat" }
-                left.addView(text(title, 14.5f, t.ink, true))
-                left.addView(text("Exit ${cand.optString("exit_ip")} • " +
-                    "${cand.optInt("ms")} ms" +
-                    if (cand.optBoolean("stable")) " • stable" else "",
-                    12.5f, t.muted))
-                val reasons = cand.optJSONArray("reasons")
-                val reasonText = if (reasons == null) "" else
-                    (0 until reasons.length())
-                        .joinToString("; ") { reasons.optString(it) }
-                left.addView(text(reasonText, 12f, t.muted)
-                    .apply { setPadding(0, dp(4), 0, 0) })
-                card.addView(row(left,
-                    badge(Theme.tierLabel(cand.optString("tier")),
-                        Theme.tierColor(t, cand.optString("tier")))))
-                page.addView(card)
-            }
+            val title = listOf(cand.optString("city"),
+                cand.optString("isp")).filter { it.isNotEmpty() }
+                .joinToString(" • ").ifEmpty { "Exit hindi nasukat" }
+            left.addView(text(title, 14.5f, t.ink, true))
+            left.addView(text("Exit ${cand.optString("exit_ip")} • " +
+                "${cand.optInt("ms")} ms" +
+                if (cand.optBoolean("stable")) " • stable" else "",
+                12.5f, t.muted))
+            val reasons = cand.optJSONArray("reasons")
+            val reasonText = if (reasons == null) "" else
+                (0 until reasons.length())
+                    .joinToString("; ") { reasons.optString(it) }
+            left.addView(text(reasonText, 12f, t.muted)
+                .apply { setPadding(0, dp(4), 0, 0) })
+            card.addView(row(left,
+                badge(Theme.tierLabel(cand.optString("tier")),
+                    Theme.tierColor(t, cand.optString("tier")))))
+            page.addView(card)
         }
         page.addView(primaryButton("Screen ${c.name}") {
             tab = "screen"; render()
@@ -462,32 +437,16 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Screening
 
     private fun screenScreening(page: LinearLayout) {
-        val all = if (demo) DemoData.countries
-            else liveCountries().ifEmpty { DemoData.countries }
-        val c = all.firstOrNull { it.code == selectedCountry }
-            ?: DemoData.countries.first()
+        val c = liveCountries().firstOrNull { it.code == selectedCountry }
+            ?: Country(selectedCountry, selectedCountry, 0)
         page.addView(text("Screening — ${c.name}", 18f, t.ink, true))
-        page.addView(text(
-            if (demo) "Demo screening: totoong stages, demo candidates. " +
-                "Walang account na ginagalaw."
-            else "Live screening dito mismo sa phone mo, separate " +
-                "account lang. Sariling ginawang proxies lang ang " +
-                "binubura; main account hindi gagalawin.",
+        page.addView(text("Live screening dito mismo sa phone mo, " +
+            "separate account lang. Sariling ginawang proxies lang ang " +
+            "binubura; main account hindi gagalawin. Walang tatakbo " +
+            "hanggang pindutin mo ang Start.",
             13f, t.muted).apply { setPadding(0, dp(4), 0, dp(12)) })
 
-        if (!demo && !secure.has(SecureStore.URN_KEY)) {
-            val warn = card()
-            warn.addView(row(icon(R.drawable.ic_lock, 20, t.carrier),
-                text("  Kailangan ng separate-account key", 15f, t.ink, true)))
-            warn.addView(text("Ilagay ang API key ng BAGONG separate " +
-                "URnetwork account sa Settings. Huwag ang main account. " +
-                "Naka-encrypt ito sa phone mo, hindi nilo-log.",
-                13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
-            warn.addView(primaryButton("Pumunta sa Settings") {
-                tab = "settings"; render()
-            })
-            page.addView(warn)
-        }
+        keyPrompt(page)
 
         val card = card()
         val stageText = text("Handa na. Pindutin ang Start.", 14f, t.ink)
@@ -525,48 +484,29 @@ class MainActivity : Activity() {
         }
         paintStages(-1)
 
-        if (!demo) {
-            val limitRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
-            for (n in listOf(4, 6, 8)) {
-                val b = Button(this).apply {
-                    text = "$n candidates"; textSize = 13f; isAllCaps = false
-                    setTextColor(if (screenLimit == n) t.onAccent else t.ink)
-                    background = bg(if (screenLimit == n) t.accent
-                        else t.cardMuted, 12, t.line)
-                    layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
-                        .apply { rightMargin = dp(8) }
-                    setOnClickListener { screenLimit = n; render() }
-                }
-                limitRow.addView(b)
-            }
-            page.addView(limitRow)
+        val limitRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
         }
+        for (n in listOf(4, 6, 8)) {
+            val b = Button(this).apply {
+                text = "$n candidates"; textSize = 13f; isAllCaps = false
+                setTextColor(if (screenLimit == n) t.onAccent else t.ink)
+                background = bg(if (screenLimit == n) t.accent
+                    else t.cardMuted, 12, t.line)
+                layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
+                    .apply { rightMargin = dp(8) }
+                setOnClickListener { screenLimit = n; render() }
+            }
+            limitRow.addView(b)
+        }
+        page.addView(limitRow)
 
         lateinit var cancelBtn: Button
         val startBtn = primaryButton(
-            if (demo) "Start screening (demo)"
-            else "Start live screening — ${c.name}, $screenLimit candidates") {
-            if (demo) {
-                thread {
-                    for (i in stageNames.indices) {
-                        ui.post {
-                            paintStages(i)
-                            bar.progress = (i * 100) / stageNames.size
-                            stageText.text = stageNames[i] + "…"
-                        }
-                        Thread.sleep(650)
-                    }
-                    ui.post {
-                        paintStages(stageNames.size)
-                        bar.progress = 100
-                        stageText.text = "Done (demo). Winner: " +
-                            (DemoData.winner(c.code).provider
-                                ?: "wala — fail-closed, walang fallback")
-                        toast("Screening done (demo) • Powered by Jepong Devxyz")
-                    }
-                }
+            "Start live screening — ${c.name}, $screenLimit candidates") {
+            if (!hasKey) {
+                toast("Ilagay muna ang separate-account key sa Settings")
+                tab = "settings"; render()
             } else {
                 runPhoneScreening(c, stageText, bar, resultsView,
                     { paintStages(it) }) { running ->
@@ -680,91 +620,73 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ Winner
 
     private fun screenWinner(page: LinearLayout) {
-        if (demo) {
-            val w = DemoData.winner(selectedCountry)
-            page.addView(text("Winner / Export — ${w.country} (demo)",
-                18f, t.ink, true))
-            page.addView(spacer(10))
-            val card = card()
-            if (w.provider == null) {
-                card.addView(row(icon(R.drawable.ic_shield, 20, t.carrier),
-                    text("  Walang winner", 15f, t.ink, true)))
-                card.addView(text((w.reason ?: "") +
-                    "\nFail-closed: hindi magfa-fallback sa " +
-                    "carrier/datacenter/direct.",
-                    13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
-            } else {
-                card.addView(row(badge(Theme.tierLabel(w.tier ?: "unknown"),
-                    Theme.tierColor(t, w.tier ?: "unknown")),
-                    text("  ${w.city} • ${w.isp}", 15f, t.ink, true)))
-                card.addView(text("Exit ${w.exitIp} • fraud " +
-                    "${w.fraudScore} • ${w.ms} ms", 13f, t.muted)
-                    .apply { setPadding(0, dp(10), 0, 0) })
-                card.addView(text("Proxy (masked):", 12f, t.muted)
-                    .apply { setPadding(0, dp(14), 0, dp(4)) })
-                card.addView(text(w.proxyMasked ?: "", 13.5f, t.ink).apply {
-                    background = bg(t.cardMuted, 12, t.line)
-                    setPadding(dp(12), dp(10), dp(12), dp(10))
-                })
-                card.addView(primaryButton("Copy para sa Hidder My Servers") {
-                    copy(w.proxyMasked ?: "")
-                    toast("Demo proxy copied (masked) • " +
-                        "Powered by Jepong Devxyz")
-                })
-            }
+        val w = liveWinner()
+        page.addView(text("Winner" +
+            if (w != null) " — ${w.optString("country")}" else "",
+            18f, t.ink, true))
+        page.addView(spacer(10))
+        keyPrompt(page)
+        val card = card()
+        if (w == null) {
+            card.addView(row(icon(R.drawable.ic_shield, 20, t.carrier),
+                text("  Walang winner pa", 15f, t.ink, true)))
+            card.addView(text("Mag-screen muna sa Screen tab. " +
+                "Fail-closed: Residential + stable lang ang mananalo, " +
+                "walang fallback sa carrier/datacenter/direct. " +
+                "Pag may winner, dito mismo lalabas ang config niya.",
+                13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
             page.addView(card)
+            page.addView(primaryButton("Use agad mag-browse") {
+                toast("Walang winner pa — mag-screen muna")
+            }.apply { isEnabled = false; alpha = 0.45f })
+            page.addView(ghostButton("Browse (Direct)") {
+                tab = "browser"; render()
+            })
         } else {
-            val w = liveWinner()
-            page.addView(text("Winner / Export" +
-                if (w != null) " — ${w.optString("country")}" else "",
-                18f, t.ink, true))
-            page.addView(spacer(10))
-            val card = card()
-            if (w == null) {
-                card.addView(row(icon(R.drawable.ic_shield, 20, t.carrier),
-                    text("  Walang live winner pa", 15f, t.ink, true)))
-                card.addView(text("Mag-screen muna sa Screen tab. " +
-                    "Fail-closed: Residential + stable lang ang mananalo, " +
-                    "walang fallback sa carrier/datacenter/direct.",
-                    13f, t.muted).apply { setPadding(0, dp(8), 0, 0) })
-            } else {
-                card.addView(row(badge(Theme.tierLabel(w.optString("tier")),
-                    Theme.tierColor(t, w.optString("tier"))),
-                    text("  ${w.optString("city")} • ${w.optString("isp")}",
-                        15f, t.ink, true)))
-                card.addView(text("Exit ${w.optString("exit_ip")} • " +
-                    "${w.optInt("ms")} ms • stable exit",
-                    13f, t.muted).apply { setPadding(0, dp(10), 0, 0) })
-                card.addView(text("Proxy (masked hanggang i-copy):",
-                    12f, t.muted).apply { setPadding(0, dp(14), 0, dp(4)) })
-                card.addView(text(w.optString("proxy_masked"),
-                    13.5f, t.ink).apply {
-                    background = bg(t.cardMuted, 12, t.line)
-                    setPadding(dp(12), dp(10), dp(12), dp(10))
-                })
-                card.addView(primaryButton("Copy para sa Hidder My Servers") {
-                    val url = secure.get(SecureStore.WINNER_URL)
-                    if (url.isNullOrEmpty()) {
-                        toast("Walang naka-save na winner URL — " +
-                            "mag-screen ulit")
-                    } else {
-                        copy(url)
-                        toast("Proxy copied • Powered by Jepong Devxyz")
-                    }
-                })
-                card.addView(text("I-paste sa DevxyzHidder → My Servers " +
-                    "→ + Add → Host field. Label: DevxyzMapper " +
-                    "${w.optString("country")} ${w.optString("city")} " +
-                    "residential. Buhay ang winner proxy hanggang " +
-                    "palitan ng bagong screening o mamatay ang exit.",
-                    12.5f, t.muted).apply { setPadding(0, dp(10), 0, 0) })
+            val url = secure.get(SecureStore.WINNER_URL) ?: ""
+            val config = buildString {
+                appendLine("DevxyzMapper ${w.optString("country")} " +
+                    "${w.optString("city")} residential")
+                appendLine(url.ifEmpty { "(winner URL wala sa secure store — mag-screen ulit)" })
+                append("exit ${w.optString("exit_ip")} • " +
+                    "${w.optInt("ms")} ms • " +
+                    "${w.optString("tier")} • stable")
             }
+            card.addView(row(badge(Theme.tierLabel(w.optString("tier")),
+                Theme.tierColor(t, w.optString("tier"))),
+                text("  ${w.optString("city")} \u2022 ${w.optString("isp")}",
+                    15f, t.ink, true)))
+            card.addView(text("Exit ${w.optString("exit_ip")} \u2022 " +
+                "${w.optInt("ms")} ms \u2022 stable exit",
+                13f, t.muted).apply { setPadding(0, dp(10), 0, 0) })
+            card.addView(text("Winner config (long-press para i-select, " +
+                "o Copy config):",
+                12f, t.muted).apply { setPadding(0, dp(14), 0, dp(4)) })
+            card.addView(text(config, 13f, t.ink).apply {
+                setTextIsSelectable(true)
+                typeface = Typeface.MONOSPACE
+                background = bg(t.cardMuted, 12, t.line)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+            })
+            card.addView(ghostButton("Copy config") {
+                if (url.isEmpty()) {
+                    toast("Walang naka-save na winner URL — mag-screen ulit")
+                } else {
+                    copy(config)
+                    toast("Config copied \u2022 Powered by Jepong Devxyz")
+                }
+            })
+            card.addView(text("Buhay ang winner proxy hanggang palitan " +
+                "ng bagong screening o mamatay ang exit. Ang config ay " +
+                "nasa phone mo lang, hindi nilo-log.",
+                12.5f, t.muted).apply { setPadding(0, dp(10), 0, 0) })
             page.addView(card)
+            page.addView(primaryButton("Use agad mag-browse") {
+                prefs.edit().putString("browser_route", "winner").apply()
+                tab = "browser"; render()
+                toast("Winner route ina-apply \u2022 Powered by Jepong Devxyz")
+            })
         }
-        page.addView(primaryButton("Browse" +
-            if (demo) " (demo: Direct)" else " via winner") {
-            tab = "browser"; render()
-        })
         page.addView(ghostButton("Screen ulit") { tab = "screen"; render() })
     }
 
@@ -787,8 +709,7 @@ class MainActivity : Activity() {
                 text(value, 13f, color, true)))
             card.addView(spacer(8))
         }
-        line("Mode", if (demo) "DEMO" else "LIVE (phone-only)",
-            if (demo) t.carrier else t.ok)
+        line("Mode", "LIVE (phone-only, totoong data lang)", t.ok)
         val savedKey = secure.get(SecureStore.URN_KEY)
         line("Separate-account key",
             if (savedKey == null) "wala pa"
@@ -801,10 +722,9 @@ class MainActivity : Activity() {
                 ?: "wala pa")
         line("Main account", "hindi gagalawin — locked", t.ok)
         line("Winner rule", "Residential + stable, fail-closed")
-        line("Export", "masked hanggang copy tap")
+        line("Winner config", "diretso sa Winner screen, copy-paste")
         line("Browser route",
-            if (demo) "Demo • Direct"
-            else prefs.getString("browser_route", "winner")
+            prefs.getString("browser_route", "winner")
                 ?.let { if (it == "direct") "Direct (pinili)"
                         else "Winner pag supported" } ?: "Winner")
         val bdiag = prefs.getString("browser_diag", "") ?: ""
@@ -820,30 +740,16 @@ class MainActivity : Activity() {
         page.addView(card)
 
         val reasons = card()
-        reasons.addView(text(
-            if (demo) "Exact reasons (demo candidates)"
-            else "Exact reasons (live, huling screening)",
+        reasons.addView(text("Exact reasons (live, huling screening)",
             14f, t.ink, true))
-        if (demo) {
-            for (cand in DemoData.candidates[selectedCountry].orEmpty()) {
-                reasons.addView(text("• ${cand.provider} [${cand.tier}] — " +
-                    cand.reasons.joinToString("; "), 12.5f, t.muted)
-                    .apply { setPadding(0, dp(6), 0, 0) })
-            }
-            if (DemoData.candidates[selectedCountry].isNullOrEmpty()) {
-                reasons.addView(text("• $selectedCountry: not screened yet",
-                    12.5f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
-            }
+        val diag = prefs.getString("live_diag", "") ?: ""
+        if (diag.isEmpty()) {
+            reasons.addView(text("• wala pang live screening",
+                12.5f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
         } else {
-            val diag = prefs.getString("live_diag", "") ?: ""
-            if (diag.isEmpty()) {
-                reasons.addView(text("• wala pang live screening",
-                    12.5f, t.muted).apply { setPadding(0, dp(6), 0, 0) })
-            } else {
-                diag.lineSequence().forEach { ln ->
-                    reasons.addView(text("• $ln", 12.5f, t.muted)
-                        .apply { setPadding(0, dp(6), 0, 0) })
-                }
+            diag.lineSequence().forEach { ln ->
+                reasons.addView(text("• $ln", 12.5f, t.muted)
+                    .apply { setPadding(0, dp(6), 0, 0) })
             }
         }
         page.addView(reasons)
@@ -860,7 +766,7 @@ class MainActivity : Activity() {
             text("  Separate-account API key", 15f, t.ink, true)))
         keyCard.addView(text("BAGONG separate URnetwork account lang — " +
             "HUWAG ang main account mo. Naka-encrypt sa phone " +
-            "(Android Keystore), masked, hindi nilo-log o ine-export. " +
+            "(Android Keystore), masked, hindi nilo-log. " +
             "Dito mismo sa phone tatakbo ang screening, walang VPS " +
             "na kailangan.", 12.5f, t.carrier)
             .apply { setPadding(0, dp(6), 0, dp(10)) })
@@ -904,8 +810,11 @@ class MainActivity : Activity() {
                     try {
                         val api = UrnApi(k)
                         val b = api.balanceBytes()
-                        val n = api.locations().length()
-                        prefs.edit().putLong("balance_bytes", b).apply()
+                        val locs = api.locations()
+                        val n = locs.length()
+                        prefs.edit().putLong("balance_bytes", b)
+                            .putString("live_countries", locs.toString())
+                            .apply()
                         ui.post {
                             toast("Key OK: " +
                                 MapperLogic.formatBalance(b) +
@@ -990,8 +899,6 @@ class MainActivity : Activity() {
             toggles.addView(row(left, sw))
             toggles.addView(spacer(12))
         }
-        toggleRow("Demo mode", "Demo data hanggang i-off mo at may key. " +
-            "Naka-label lagi, walang fake Connected.", "demo", true)
         toggleRow("Dark theme", "Light/dark, parehong tokens.", "dark", true)
         page.addView(toggles)
 
@@ -1003,7 +910,7 @@ class MainActivity : Activity() {
             "Separate account key naka-encrypt sa phone, masked, walang log",
             "Sariling ginawang proxies lang ang binubura",
             "Winner: Residential lang, fail-closed, walang fallback",
-            "Export masked hanggang copy tap; winner URL encrypted",
+            "Winner config diretso sa screen; copy-paste o Use agad mag-browse",
             "Walang wallet seed, walang key sa chat",
             "Browser pill totoong route lang — walang fake Protected",
             "Bawat user sariling separate account key, walang shared key"
@@ -1013,7 +920,7 @@ class MainActivity : Activity() {
         }
         page.addView(locks)
 
-        page.addView(text("DevxyzMapper v1.2.0 • Powered by Jepong Devxyz",
+        page.addView(text("DevxyzMapper v1.4.0 • Powered by Jepong Devxyz",
             12f, t.muted).apply { gravity = Gravity.CENTER })
     }
 }

@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * On-device secret storage: AES-GCM with a key that never leaves the
  * Android Keystore. Ciphertext + IV live in private prefs; plaintext
- * (API key, winner proxy URL) is never logged, exported, or backed up
+ * (API key, winner proxy URL) is never logged or backed up
  * (allowBackup=false). Masked display only.
  */
 class SecureStore(context: Context) {

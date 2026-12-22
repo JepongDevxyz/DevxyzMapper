@@ -43,13 +43,13 @@ import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /**
- * DevxyzMapper browser (v1.2.0) — Chrome-like, direct browsing for
+ * DevxyzMapper browser — Chrome-like, direct browsing for
  * users. Each user browses on their OWN device with their OWN
  * separate URnetwork account winner; no shared key, no built-in
  * proxy credentials.
  *
- * Routing honesty: the pill always names the real route — Demo,
- * Direct, or the applied winner. It never says Protected. Winner
+ * Routing honesty: the pill always names the real route — Direct,
+ * or the applied winner. It never says Protected. Winner
  * routing uses androidx.webkit ProxyController; if the device
  * WebView does not support proxy override, the exact reason goes to
  * Diagnostics and browsing stays clearly-labelled Direct.
@@ -59,7 +59,6 @@ class BrowserController(
     private val prefs: SharedPreferences,
     private val secure: SecureStore,
     private val tokens: () -> Tokens,
-    private val demo: () -> Boolean,
     private val liveWinner: () -> JSONObject?,
     private val toast: (String) -> Unit,
     private val copy: (String) -> Unit,
@@ -146,20 +145,19 @@ class BrowserController(
 
     /**
      * Apply or clear the winner proxy override. Called whenever the
-     * browser opens or route/demo/winner state may have changed.
+     * browser opens or route/winner state may have changed.
      * The pill only claims winner routing after the platform
      * confirms the override.
      */
     fun refreshRoute() {
-        val winner = if (demo()) null else liveWinner()
+        val winner = liveWinner()
         val parsed = if (winner == null) null
             else MapperLogic.parseWinnerProxy(
                 secure.get(SecureStore.WINNER_URL))
-        val wantProxy = !demo() && routeMode != "direct" &&
+        val wantProxy = routeMode != "direct" &&
             winner != null && parsed != null
         if (!wantProxy) {
             clearProxy(when {
-                demo() -> "demo mode: browser Direct, winner routing off"
                 routeMode == "direct" ->
                     "route mode Direct (pinili ng user)"
                 winner == null -> "walang live winner: browser Direct"
@@ -206,8 +204,8 @@ class BrowserController(
     }
 
     private fun pillLabel(): String {
-        val w = if (demo()) null else liveWinner()
-        return MapperLogic.routeLabel(demo(),
+        val w = liveWinner()
+        return MapperLogic.routeLabel(
             w?.optString("country")?.ifEmpty { null },
             w?.optString("tier")?.ifEmpty { null },
             proxyApplied, routeMode)
@@ -216,9 +214,7 @@ class BrowserController(
     private fun paintPill() {
         pillView?.apply {
             text = pillLabel()
-            val winnerRoute = proxyApplied && !demo()
-            setTextColor(if (winnerRoute) t.residential
-                else if (demo()) t.carrier else t.muted)
+            setTextColor(if (proxyApplied) t.residential else t.muted)
             background = bg(t.chip, 999)
         }
         tabCountView?.text = tabs.size.toString()
@@ -227,7 +223,7 @@ class BrowserController(
     /** Measured exit IP through the current route, or exact failure. */
     private fun checkExitIp() {
         toast("Sinusukat ang exit IP…")
-        val winner = if (demo()) null else liveWinner()
+        val winner = liveWinner()
         val parsed = if (proxyApplied && winner != null)
             MapperLogic.parseWinnerProxy(secure.get(SecureStore.WINNER_URL))
             else null

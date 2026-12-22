@@ -24,7 +24,7 @@ import javax.net.ssl.SSLSocketFactory
  * - Main account is never used; key comes from SecureStore only.
  * - Winner is fail-closed Residential + stable; kept alive, others
  *   removed. No winner = everything created here is removed.
- * - Key/token never logged; proxy URL masked until export copy.
+ * - Key/token never logged; winner config shown on-device only, never logged.
  */
 data class LiveCandidate(
     val providerId: String,
