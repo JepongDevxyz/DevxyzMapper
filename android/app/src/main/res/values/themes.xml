@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base theme only; all colors come from Theme.kt tokens so light/dark
+         stay in sync with the design system (CSS-variable equivalent). -->
+    <style name="Theme.DevxyzMapper" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#0B0F14</item>
+    </style>
+</resources>
